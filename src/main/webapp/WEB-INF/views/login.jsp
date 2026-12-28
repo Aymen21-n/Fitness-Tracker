@@ -34,13 +34,13 @@
     </div>
 
     <c:if test="${not empty error}">
-        <div class="message error">${error}</div>
+        <div class="message error"><c:out value="${error}"/></div>
     </c:if>
     <c:if test="${param.error != null}">
         <div class="message error">Invalid username or password.</div>
     </c:if>
     <c:if test="${not empty success}">
-        <div class="message success">${success}</div>
+        <div class="message success"><c:out value="${success}"/></div>
     </c:if>
 
     <div class="forms">
@@ -63,10 +63,10 @@
             <form method="post" action="/register">
                 <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}">
                 <label for="register-username">Username</label>
-                <input type="text" id="register-username" name="username" maxlength="50" value="${registerUsername}" required>
+                <input type="text" id="register-username" name="username" maxlength="50" value="<c:out value='${registerUsername}'/>" required>
 
                 <label for="register-email">Email</label>
-                <input type="email" id="register-email" name="email" maxlength="100" value="${registerEmail}" required>
+                <input type="email" id="register-email" name="email" maxlength="100" value="<c:out value='${registerEmail}'/>" required>
 
                 <label for="register-password">Password</label>
                 <input type="password" id="register-password" name="password" required>

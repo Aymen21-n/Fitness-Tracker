@@ -45,7 +45,7 @@
     </div>
 
     <c:if test="${not empty success}">
-        <div class="message success">${success}</div>
+        <div class="message success"><c:out value="${success}"/></div>
     </c:if>
 
     <div class="card">
@@ -54,18 +54,18 @@
             <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}">
             <div>
                 <label for="startDate">Start Date</label>
-                <input type="date" id="startDate" name="startDate" value="${startDate}">
+                <input type="date" id="startDate" name="startDate" value="<c:out value='${startDate}'/>">
             </div>
             <div>
                 <label for="endDate">End Date</label>
-                <input type="date" id="endDate" name="endDate" value="${endDate}">
+                <input type="date" id="endDate" name="endDate" value="<c:out value='${endDate}'/>">
             </div>
             <div>
                 <label for="programId">Program</label>
                 <select id="programId" name="programId">
                     <option value="">All Programs</option>
                     <c:forEach var="program" items="${programs}">
-                        <option value="${program.id}" <c:if test="${programId == program.id}">selected</c:if>>${program.name}</option>
+                        <option value="<c:out value='${program.id}'/>" <c:if test="${programId == program.id}">selected</c:if>><c:out value="${program.name}"/></option>
                     </c:forEach>
                 </select>
             </div>
@@ -96,21 +96,21 @@
                     <tbody>
                     <c:forEach var="performance" items="${performances}">
                         <tr>
-                            <td>${performance.performanceDate}</td>
-                            <td>${performance.program.name}</td>
-                            <td>${performance.program.category}</td>
-                            <td>${performance.durationPerformed}</td>
+                            <td><c:out value="${performance.performanceDate}"/></td>
+                            <td><c:out value="${performance.program.name}"/></td>
+                            <td><c:out value="${performance.program.category}"/></td>
+                            <td><c:out value="${performance.durationPerformed}"/></td>
                             <td>
                                 <c:choose>
                                     <c:when test="${empty performance.distanceKm}">-</c:when>
-                                    <c:otherwise>${performance.distanceKm}</c:otherwise>
+                                    <c:otherwise><c:out value="${performance.distanceKm}"/></c:otherwise>
                                 </c:choose>
                             </td>
                             <td>
                                 <c:choose>
                                     <c:when test="${empty performance.notes}">-</c:when>
-                                    <c:when test="${fn:length(performance.notes) > 50}">${fn:substring(performance.notes, 0, 50)}...</c:when>
-                                    <c:otherwise>${performance.notes}</c:otherwise>
+                                    <c:when test="${fn:length(performance.notes) > 50}"><c:out value="${fn:substring(performance.notes, 0, 50)}"/>...</c:when>
+                                    <c:otherwise><c:out value="${performance.notes}"/></c:otherwise>
                                 </c:choose>
                             </td>
                         </tr>

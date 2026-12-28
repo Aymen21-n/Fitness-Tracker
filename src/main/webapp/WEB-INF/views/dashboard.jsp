@@ -33,7 +33,7 @@
 <body>
 <div class="container">
     <div class="topbar">
-        <h1>Welcome, ${user.username}!</h1>
+        <h1>Welcome, <c:out value="${user.username}"/>!</h1>
         <nav>
             <a href="/dashboard">Dashboard</a>
             <a href="/log-performance-page">Log Performance</a>
@@ -46,10 +46,10 @@
     </div>
 
     <c:if test="${not empty success}">
-        <div class="message success">${success}</div>
+        <div class="message success"><c:out value="${success}"/></div>
     </c:if>
     <c:if test="${not empty error}">
-        <div class="message error">${error}</div>
+        <div class="message error"><c:out value="${error}"/></div>
     </c:if>
 
     <div class="card">
@@ -66,10 +66,10 @@
             <tbody>
             <c:forEach var="program" items="${programs}">
                 <tr>
-                    <td>${program.name}</td>
-                    <td>${program.category}</td>
-                    <td>${program.durationMinutes}</td>
-                    <td>${program.difficulty}</td>
+                    <td><c:out value="${program.name}"/></td>
+                    <td><c:out value="${program.category}"/></td>
+                    <td><c:out value="${program.durationMinutes}"/></td>
+                    <td><c:out value="${program.difficulty}"/></td>
                 </tr>
             </c:forEach>
             </tbody>
@@ -84,13 +84,13 @@
                 <label for="programId">Program</label>
                 <select id="programId" name="programId" required>
                     <c:forEach var="program" items="${programs}">
-                        <option value="${program.id}">${program.name} (${program.category})</option>
+                        <option value="<c:out value='${program.id}'/>"><c:out value="${program.name}"/> (<c:out value="${program.category}"/>)</option>
                     </c:forEach>
                 </select>
             </div>
             <div>
                 <label for="performanceDate">Date</label>
-                <input type="date" id="performanceDate" name="performanceDate" value="${today}" required>
+                <input type="date" id="performanceDate" name="performanceDate" value="<c:out value='${today}'/>" required>
             </div>
             <div>
                 <label for="durationPerformed">Duration performed</label>
