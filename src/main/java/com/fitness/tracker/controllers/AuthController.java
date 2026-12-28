@@ -17,11 +17,6 @@ public class AuthController {
     @Autowired
     private UserService userService;
 
-    @GetMapping("/login")
-    public String showLoginPage() {
-        return "login";
-    }
-
     @PostMapping("/register")
     public String register(
             @RequestParam String username,
@@ -50,8 +45,4 @@ public class AuthController {
         }
     }
 
-    @GetMapping
-    public String authIndex() {
-        return "redirect:/login";
-    }
 }

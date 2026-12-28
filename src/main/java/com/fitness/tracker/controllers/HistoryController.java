@@ -1,6 +1,5 @@
 package com.fitness.tracker.controllers;
 
-import com.fitness.tracker.entities.Performance;
 import com.fitness.tracker.entities.TrainingProgram;
 import com.fitness.tracker.entities.User;
 import com.fitness.tracker.repositories.TrainingProgramRepository;
@@ -32,7 +31,7 @@ public class HistoryController {
 
     @GetMapping("/log-performance-page")
     public String showLogPerformancePage(@AuthenticationPrincipal AppUserPrincipal principal, Model model) {
-        User user = userService.findById(principal.getUserId());
+        User user = ControllerSupport.getLoggedInUser(principal, userService);
         model.addAttribute("user", user);
         model.addAttribute("programs", trainingProgramRepository.findAllByOrderByNameAsc());
         model.addAttribute("today", LocalDate.now());
@@ -49,13 +48,12 @@ public class HistoryController {
             @AuthenticationPrincipal AppUserPrincipal principal,
             RedirectAttributes redirectAttributes
     ) {
-        User user = userService.findById(principal.getUserId());
+        User user = ControllerSupport.getLoggedInUser(principal, userService);
 
         try {
             TrainingProgram program = trainingProgramRepository.findById(programId)
                     .orElseThrow(() -> new IllegalArgumentException("Selected training program was not found."));
-            Performance performance = buildPerformance(user, program, performanceDate, durationPerformed, distanceKm, notes);
-            performanceService.savePerformance(performance);
+            ControllerSupport.savePerformance(user, program, performanceDate, durationPerformed, distanceKm, notes, performanceService);
             redirectAttributes.addFlashAttribute("success", "Performance logged successfully.");
         } catch (IllegalArgumentException exception) {
             redirectAttributes.addFlashAttribute("error", exception.getMessage());
@@ -72,7 +70,7 @@ public class HistoryController {
             @AuthenticationPrincipal AppUserPrincipal principal,
             Model model
     ) {
-        User user = userService.findById(principal.getUserId());
+        User user = ControllerSupport.getLoggedInUser(principal, userService);
 
         model.addAttribute("user", user);
         model.addAttribute("programs", trainingProgramRepository.findAllByOrderByNameAsc());
@@ -83,21 +81,4 @@ public class HistoryController {
         return "history";
     }
 
-    private Performance buildPerformance(
-            User user,
-            TrainingProgram program,
-            LocalDate performanceDate,
-            Integer durationPerformed,
-            Double distanceKm,
-            String notes
-    ) {
-        Performance performance = new Performance();
-        performance.setUser(user);
-        performance.setProgram(program);
-        performance.setPerformanceDate(performanceDate);
-        performance.setDurationPerformed(durationPerformed);
-        performance.setDistanceKm(distanceKm);
-        performance.setNotes(notes == null || notes.trim().isEmpty() ? null : notes.trim());
-        return performance;
-    }
 }
