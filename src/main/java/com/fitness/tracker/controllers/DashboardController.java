@@ -5,11 +5,13 @@ import com.fitness.tracker.entities.TrainingProgram;
 import com.fitness.tracker.entities.User;
 import com.fitness.tracker.repositories.TrainingProgramRepository;
 import com.fitness.tracker.services.PerformanceService;
-import jakarta.servlet.http.HttpSession;
+import com.fitness.tracker.security.AppUserPrincipal;
+import com.fitness.tracker.services.UserService;
 import java.time.LocalDate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.stereotype.Controller;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -25,22 +27,17 @@ public class DashboardController {
     @Autowired
     private PerformanceService performanceService;
 
+    @Autowired
+    private UserService userService;
+
     @GetMapping("/")
     public String home() {
         return "redirect:/login";
     }
 
     @GetMapping("/login")
-    public String showRootLogin(HttpSession session) {
-        if (session.getAttribute("loggedInUser") != null) {
-            return "redirect:/dashboard";
-        }
+    public String showRootLogin() {
         return "login";
-    }
-
-    @PostMapping("/login")
-    public String rootLoginRedirect() {
-        return "forward:/auth/login";
     }
 
     @PostMapping("/register")
@@ -48,17 +45,9 @@ public class DashboardController {
         return "forward:/auth/register";
     }
 
-    @GetMapping("/logout")
-    public String rootLogoutRedirect() {
-        return "redirect:/auth/logout";
-    }
-
     @GetMapping("/dashboard")
-    public String dashboard(HttpSession session, Model model) {
-        User user = getLoggedInUser(session);
-        if (user == null) {
-            return "redirect:/login";
-        }
+    public String dashboard(@AuthenticationPrincipal AppUserPrincipal principal, Model model) {
+        User user = userService.findById(principal.getUserId());
         model.addAttribute("user", user);
         model.addAttribute("programs", trainingProgramRepository.findAllByOrderByNameAsc());
         model.addAttribute("today", LocalDate.now());
@@ -72,13 +61,10 @@ public class DashboardController {
             @RequestParam Integer durationPerformed,
             @RequestParam(required = false) Double distanceKm,
             @RequestParam(required = false) String notes,
-            HttpSession session,
+            @AuthenticationPrincipal AppUserPrincipal principal,
             RedirectAttributes redirectAttributes
     ) {
-        User user = getLoggedInUser(session);
-        if (user == null) {
-            return "redirect:/login";
-        }
+        User user = userService.findById(principal.getUserId());
 
         try {
             TrainingProgram program = trainingProgramRepository.findById(programId)
@@ -90,14 +76,6 @@ public class DashboardController {
             redirectAttributes.addFlashAttribute("error", exception.getMessage());
         }
         return "redirect:/dashboard";
-    }
-
-    private User getLoggedInUser(HttpSession session) {
-        Object user = session.getAttribute("loggedInUser");
-        if (user instanceof User loggedInUser) {
-            return loggedInUser;
-        }
-        return null;
     }
 
     private Performance buildPerformance(

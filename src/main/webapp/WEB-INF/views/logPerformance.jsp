@@ -24,9 +24,6 @@
     </style>
 </head>
 <body>
-<c:if test="${empty sessionScope.loggedInUser}">
-    <c:redirect url="/login" />
-</c:if>
 <div class="container">
     <div class="topbar">
         <h1>Log Your Performance</h1>
@@ -34,7 +31,10 @@
             <a href="/dashboard">Dashboard</a>
             <a href="/log-performance-page">Log Performance</a>
             <a href="/history">History</a>
-            <a href="/logout">Logout</a>
+            <form method="post" action="/logout" style="display:inline;">
+                <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}">
+                <button type="submit">Logout</button>
+            </form>
         </nav>
     </div>
 
@@ -47,6 +47,7 @@
 
     <div class="card">
         <form method="post" action="/save-performance-page">
+            <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}">
             <label for="programId">Program</label>
             <select id="programId" name="programId" required>
                 <c:forEach var="program" items="${programs}">

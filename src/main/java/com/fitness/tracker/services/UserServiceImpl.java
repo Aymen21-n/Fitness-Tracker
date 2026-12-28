@@ -4,6 +4,7 @@ import com.fitness.tracker.entities.User;
 import com.fitness.tracker.repositories.UserRepository;
 import java.time.LocalDateTime;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -11,6 +12,9 @@ public class UserServiceImpl implements UserService {
 
     @Autowired
     private UserRepository userRepository;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
 
     @Override
     public User register(String username, String email, String password) {
@@ -36,19 +40,9 @@ public class UserServiceImpl implements UserService {
         User user = new User();
         user.setUsername(cleanUsername);
         user.setEmail(cleanEmail);
-        user.setPassword(password);
+        user.setPassword(passwordEncoder.encode(password));
         user.setCreatedAt(LocalDateTime.now());
         return userRepository.save(user);
-    }
-
-    @Override
-    public User login(String username, String password) {
-        if (username == null || password == null) {
-            return null;
-        }
-        return userRepository.findByUsername(username.trim())
-                .filter(user -> password.equals(user.getPassword()))
-                .orElse(null);
     }
 
     @Override

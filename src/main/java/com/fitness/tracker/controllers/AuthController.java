@@ -1,8 +1,6 @@
 package com.fitness.tracker.controllers;
 
-import com.fitness.tracker.entities.User;
 import com.fitness.tracker.services.UserService;
-import jakarta.servlet.http.HttpSession;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -20,26 +18,7 @@ public class AuthController {
     private UserService userService;
 
     @GetMapping("/login")
-    public String showLoginPage(HttpSession session) {
-        if (session.getAttribute("loggedInUser") != null) {
-            return "redirect:/dashboard";
-        }
-        return "login";
-    }
-
-    @PostMapping("/login")
-    public String login(
-            @RequestParam String username,
-            @RequestParam String password,
-            HttpSession session,
-            Model model
-    ) {
-        User user = userService.login(username, password);
-        if (user != null) {
-            session.setAttribute("loggedInUser", user);
-            return "redirect:/dashboard";
-        }
-        model.addAttribute("error", "Invalid username or password.");
+    public String showLoginPage() {
         return "login";
     }
 
@@ -69,12 +48,6 @@ public class AuthController {
             model.addAttribute("registerEmail", email);
             return "login";
         }
-    }
-
-    @GetMapping("/logout")
-    public String logout(HttpSession session) {
-        session.invalidate();
-        return "redirect:/login";
     }
 
     @GetMapping

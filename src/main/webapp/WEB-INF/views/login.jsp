@@ -36,6 +36,9 @@
     <c:if test="${not empty error}">
         <div class="message error">${error}</div>
     </c:if>
+    <c:if test="${param.error != null}">
+        <div class="message error">Invalid username or password.</div>
+    </c:if>
     <c:if test="${not empty success}">
         <div class="message success">${success}</div>
     </c:if>
@@ -44,6 +47,7 @@
         <div class="card">
             <h2>Login</h2>
             <form method="post" action="/login">
+                <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}">
                 <label for="login-username">Username</label>
                 <input type="text" id="login-username" name="username" maxlength="50" required>
 
@@ -57,6 +61,7 @@
         <div class="card" id="register-section">
             <h2>Register</h2>
             <form method="post" action="/register">
+                <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}">
                 <label for="register-username">Username</label>
                 <input type="text" id="register-username" name="username" maxlength="50" value="${registerUsername}" required>
 

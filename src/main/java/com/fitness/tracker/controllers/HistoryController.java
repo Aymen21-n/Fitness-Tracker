@@ -4,12 +4,14 @@ import com.fitness.tracker.entities.Performance;
 import com.fitness.tracker.entities.TrainingProgram;
 import com.fitness.tracker.entities.User;
 import com.fitness.tracker.repositories.TrainingProgramRepository;
+import com.fitness.tracker.security.AppUserPrincipal;
 import com.fitness.tracker.services.PerformanceService;
-import jakarta.servlet.http.HttpSession;
+import com.fitness.tracker.services.UserService;
 import java.time.LocalDate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.stereotype.Controller;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -25,12 +27,12 @@ public class HistoryController {
     @Autowired
     private PerformanceService performanceService;
 
+    @Autowired
+    private UserService userService;
+
     @GetMapping("/log-performance-page")
-    public String showLogPerformancePage(HttpSession session, Model model) {
-        User user = getLoggedInUser(session);
-        if (user == null) {
-            return "redirect:/login";
-        }
+    public String showLogPerformancePage(@AuthenticationPrincipal AppUserPrincipal principal, Model model) {
+        User user = userService.findById(principal.getUserId());
         model.addAttribute("user", user);
         model.addAttribute("programs", trainingProgramRepository.findAllByOrderByNameAsc());
         model.addAttribute("today", LocalDate.now());
@@ -44,13 +46,10 @@ public class HistoryController {
             @RequestParam Integer durationPerformed,
             @RequestParam(required = false) Double distanceKm,
             @RequestParam(required = false) String notes,
-            HttpSession session,
+            @AuthenticationPrincipal AppUserPrincipal principal,
             RedirectAttributes redirectAttributes
     ) {
-        User user = getLoggedInUser(session);
-        if (user == null) {
-            return "redirect:/login";
-        }
+        User user = userService.findById(principal.getUserId());
 
         try {
             TrainingProgram program = trainingProgramRepository.findById(programId)
@@ -70,13 +69,10 @@ public class HistoryController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate,
             @RequestParam(required = false) Long programId,
-            HttpSession session,
+            @AuthenticationPrincipal AppUserPrincipal principal,
             Model model
     ) {
-        User user = getLoggedInUser(session);
-        if (user == null) {
-            return "redirect:/login";
-        }
+        User user = userService.findById(principal.getUserId());
 
         model.addAttribute("user", user);
         model.addAttribute("programs", trainingProgramRepository.findAllByOrderByNameAsc());
@@ -85,14 +81,6 @@ public class HistoryController {
         model.addAttribute("endDate", endDate);
         model.addAttribute("programId", programId);
         return "history";
-    }
-
-    private User getLoggedInUser(HttpSession session) {
-        Object user = session.getAttribute("loggedInUser");
-        if (user instanceof User loggedInUser) {
-            return loggedInUser;
-        }
-        return null;
     }
 
     private Performance buildPerformance(

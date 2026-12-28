@@ -30,9 +30,6 @@
     </style>
 </head>
 <body>
-<c:if test="${empty sessionScope.loggedInUser}">
-    <c:redirect url="/login" />
-</c:if>
 <div class="container">
     <div class="topbar">
         <h1>My Performance History</h1>
@@ -40,7 +37,10 @@
             <a href="/dashboard">Dashboard</a>
             <a href="/log-performance-page">Log Performance</a>
             <a href="/history">History</a>
-            <a href="/logout">Logout</a>
+            <form method="post" action="/logout" style="display:inline;">
+                <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}">
+                <button type="submit">Logout</button>
+            </form>
         </nav>
     </div>
 
@@ -51,6 +51,7 @@
     <div class="card">
         <h2>Filters</h2>
         <form class="filters" method="get" action="/history">
+            <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}">
             <div>
                 <label for="startDate">Start Date</label>
                 <input type="date" id="startDate" name="startDate" value="${startDate}">
