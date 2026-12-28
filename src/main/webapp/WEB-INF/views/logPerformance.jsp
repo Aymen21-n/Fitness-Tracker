@@ -59,13 +59,13 @@
             <input type="date" id="performanceDate" name="performanceDate" value="<c:out value='${today}'/>" required>
 
             <label for="durationPerformed">Duration performed</label>
-            <input type="number" id="durationPerformed" name="durationPerformed" min="1" required>
+            <input type="number" id="durationPerformed" name="durationPerformed" min="1" max="600" required>
 
             <label for="distanceKm">Distance (km)</label>
-            <input type="number" id="distanceKm" name="distanceKm" min="0" step="0.1">
+            <input type="number" id="distanceKm" name="distanceKm" min="0" step="any">
 
             <label for="notes">Notes</label>
-            <textarea id="notes" name="notes"></textarea>
+            <textarea id="notes" name="notes" maxlength="500"></textarea>
 
             <button type="submit">Save Performance</button>
         </form>

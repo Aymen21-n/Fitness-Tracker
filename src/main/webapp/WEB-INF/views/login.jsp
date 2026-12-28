@@ -60,7 +60,7 @@
 
         <div class="card" id="register-section">
             <h2>Register</h2>
-            <form method="post" action="/register">
+            <form method="post" action="/auth/register">
                 <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}">
                 <label for="register-username">Username</label>
                 <input type="text" id="register-username" name="username" maxlength="50" value="<c:out value='${registerUsername}'/>" required>
@@ -76,6 +76,9 @@
 
                 <button type="submit">Register</button>
             </form>
+            <c:forEach var="validationError" items="${validationErrors}">
+                <div class="message error"><c:out value="${validationError.defaultMessage}"/></div>
+            </c:forEach>
         </div>
     </div>
 </div>

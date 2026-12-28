@@ -94,15 +94,15 @@
             </div>
             <div>
                 <label for="durationPerformed">Duration performed</label>
-                <input type="number" id="durationPerformed" name="durationPerformed" min="1" required>
+                <input type="number" id="durationPerformed" name="durationPerformed" min="1" max="600" required>
             </div>
             <div>
                 <label for="distanceKm">Distance (km)</label>
-                <input type="number" id="distanceKm" name="distanceKm" min="0" step="0.1">
+                <input type="number" id="distanceKm" name="distanceKm" min="0" step="any">
             </div>
             <div class="full">
                 <label for="notes">Notes</label>
-                <textarea id="notes" name="notes"></textarea>
+                <textarea id="notes" name="notes" maxlength="500"></textarea>
             </div>
             <div class="full">
                 <button type="submit">Save Performance</button>
