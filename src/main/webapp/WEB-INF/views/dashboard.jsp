@@ -1,5 +1,6 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -16,6 +17,10 @@
         .success { background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
         .error { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
         .card { background: #ffffff; margin-top: 24px; border-radius: 10px; padding: 24px; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08); }
+        .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px; margin-top: 24px; }
+        .stat { background: #ffffff; border-radius: 10px; padding: 18px; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08); }
+        .stat-label { color: #475569; font-size: 14px; }
+        .stat-value { display: block; margin-top: 8px; color: #0f766e; font-size: 24px; font-weight: bold; }
         h2 { color: #0f766e; margin-top: 0; }
         table { width: 100%; border-collapse: collapse; margin-top: 14px; }
         th, td { padding: 12px; border: 1px solid #d1d5db; text-align: left; }
@@ -51,6 +56,14 @@
     <c:if test="${not empty error}">
         <div class="message error"><c:out value="${error}"/></div>
     </c:if>
+
+    <section class="stats" aria-label="Workout summary">
+        <div class="stat"><span class="stat-label">Total workouts</span><span class="stat-value"><c:out value="${summary.totalWorkouts}"/></span></div>
+        <div class="stat"><span class="stat-label">Total minutes</span><span class="stat-value"><c:out value="${summary.totalMinutes}"/></span></div>
+        <div class="stat"><span class="stat-label">Total distance (km)</span><span class="stat-value"><fmt:formatNumber value="${summary.totalDistanceKm}" maxFractionDigits="1"/></span></div>
+        <div class="stat"><span class="stat-label">Average duration (min)</span><span class="stat-value"><fmt:formatNumber value="${summary.averageDurationMinutes}" maxFractionDigits="1"/></span></div>
+        <div class="stat"><span class="stat-label">Workouts in the last 7 days</span><span class="stat-value"><c:out value="${summary.workoutsLast7Days}"/></span></div>
+    </section>
 
     <div class="card">
         <h2>Training Programs</h2>

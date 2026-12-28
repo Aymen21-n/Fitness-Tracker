@@ -130,4 +130,27 @@ public class PerformanceServiceImpl implements PerformanceService {
                 .average()
                 .orElse(0.0);
     }
+
+    @Override
+    public PerformanceSummary getSummary(User user) {
+        List<Performance> performances = getUserPerformances(user);
+        long totalWorkouts = performances.size();
+        long totalMinutes = performances.stream()
+                .mapToLong(performance -> performance.getDurationPerformed() == null ? 0L : performance.getDurationPerformed())
+                .sum();
+        double totalDistanceKm = performances.stream()
+                .mapToDouble(performance -> performance.getDistanceKm() == null ? 0.0 : performance.getDistanceKm())
+                .sum();
+        double averageDurationMinutes = totalWorkouts == 0 ? 0.0 : (double) totalMinutes / totalWorkouts;
+        LocalDate firstDay = LocalDate.now().minusDays(6);
+        LocalDate today = LocalDate.now();
+        long workoutsLast7Days = performances.stream()
+                .filter(performance -> performance.getPerformanceDate() != null
+                        && !performance.getPerformanceDate().isBefore(firstDay)
+                        && !performance.getPerformanceDate().isAfter(today))
+                .count();
+
+        return new PerformanceSummary(totalWorkouts, totalMinutes, totalDistanceKm,
+                averageDurationMinutes, workoutsLast7Days);
+    }
 }

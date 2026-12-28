@@ -47,6 +47,7 @@ public class DashboardController {
         model.addAttribute("user", user);
         model.addAttribute("programs", trainingProgramRepository.findAllByOrderByNameAsc());
         model.addAttribute("today", LocalDate.now());
+        model.addAttribute("summary", performanceService.getSummary(user));
         return "dashboard";
     }
 

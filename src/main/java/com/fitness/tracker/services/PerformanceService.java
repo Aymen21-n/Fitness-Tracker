@@ -19,4 +19,6 @@ public interface PerformanceService {
     List<Performance> getUserPerformancesWithFilters(User user, LocalDate startDate, LocalDate endDate, Long programId);
 
     Double getAverageDuration(User user);
+
+    PerformanceSummary getSummary(User user);
 }
