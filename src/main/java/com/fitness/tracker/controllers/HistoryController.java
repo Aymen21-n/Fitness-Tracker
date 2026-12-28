@@ -18,6 +18,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import jakarta.validation.Valid;
 import org.springframework.validation.BindingResult;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 @Controller
 public class HistoryController {
@@ -84,7 +86,50 @@ public class HistoryController {
         model.addAttribute("startDate", startDate);
         model.addAttribute("endDate", endDate);
         model.addAttribute("programId", programId);
+        model.addAttribute("today", LocalDate.now());
         return "history";
+    }
+
+    @PostMapping("/history/{id}/edit")
+    public String editPerformance(
+            @org.springframework.web.bind.annotation.PathVariable Long id,
+            @Valid @org.springframework.web.bind.annotation.ModelAttribute PerformanceForm form,
+            BindingResult result,
+            @AuthenticationPrincipal AppUserPrincipal principal,
+            RedirectAttributes redirectAttributes
+    ) {
+        User user = ControllerSupport.getLoggedInUser(principal, userService);
+        if (result.hasErrors()) {
+            redirectAttributes.addFlashAttribute("error", result.getFieldErrors().stream()
+                    .map(org.springframework.validation.FieldError::getDefaultMessage).distinct()
+                    .collect(java.util.stream.Collectors.joining(" ")));
+            return "redirect:/history";
+        }
+        try {
+            performanceService.updateUserPerformance(id, user, form.getProgramId(), form.getPerformanceDate(),
+                    form.getDurationPerformed(), form.getDistanceKm(), form.getNotes());
+        } catch (java.util.NoSuchElementException exception) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        } catch (IllegalArgumentException exception) {
+            redirectAttributes.addFlashAttribute("error", exception.getMessage());
+            return "redirect:/history";
+        }
+        redirectAttributes.addFlashAttribute("success", "Performance updated successfully.");
+        return "redirect:/history";
+    }
+
+    @PostMapping("/history/{id}/delete")
+    public String deletePerformance(
+            @org.springframework.web.bind.annotation.PathVariable Long id,
+            @AuthenticationPrincipal AppUserPrincipal principal,
+            RedirectAttributes redirectAttributes
+    ) {
+        User user = ControllerSupport.getLoggedInUser(principal, userService);
+        if (!performanceService.deleteUserPerformance(id, user)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        redirectAttributes.addFlashAttribute("success", "Performance deleted successfully.");
+        return "redirect:/history";
     }
 
 }

@@ -8,6 +8,7 @@ import com.fitness.tracker.repositories.TrainingProgramRepository;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
+import java.util.NoSuchElementException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -38,6 +39,31 @@ public class PerformanceServiceImpl implements PerformanceService {
             throw new IllegalArgumentException("Duration performed must be at least 1 minute.");
         }
         return performanceRepository.save(performance);
+    }
+
+    @Override
+    public Performance updateUserPerformance(Long id, User user, Long programId, LocalDate performanceDate,
+                                             Integer durationPerformed, Double distanceKm, String notes) {
+        Performance performance = performanceRepository.findByIdAndUser(id, user)
+                .orElseThrow(() -> new NoSuchElementException("Performance was not found."));
+        TrainingProgram program = trainingProgramRepository.findById(programId)
+                .orElseThrow(() -> new IllegalArgumentException("Selected training program was not found."));
+        performance.setProgram(program);
+        performance.setPerformanceDate(performanceDate);
+        performance.setDurationPerformed(durationPerformed);
+        performance.setDistanceKm(distanceKm);
+        performance.setNotes(notes == null || notes.trim().isEmpty() ? null : notes.trim());
+        return performanceRepository.save(performance);
+    }
+
+    @Override
+    public boolean deleteUserPerformance(Long id, User user) {
+        Performance performance = performanceRepository.findByIdAndUser(id, user).orElse(null);
+        if (performance == null) {
+            return false;
+        }
+        performanceRepository.delete(performance);
+        return true;
     }
 
     @Override

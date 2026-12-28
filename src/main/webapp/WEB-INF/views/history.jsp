@@ -15,6 +15,7 @@
         nav a:hover { text-decoration: underline; }
         .message { padding: 12px 16px; border-radius: 6px; margin: 20px 0; font-weight: bold; }
         .success { background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
+        .error { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
         .card { background: #ffffff; margin-top: 24px; border-radius: 10px; padding: 24px; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08); }
         h2 { color: #0f766e; margin-top: 0; }
         .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; align-items: end; }
@@ -27,6 +28,10 @@
         th { background: #ccfbf1; color: #134e4a; }
         tr:nth-child(even) { background: #f8fafc; }
         .empty { padding: 24px; text-align: center; color: #64748b; font-weight: bold; }
+        .row-form { display: grid; gap: 8px; min-width: 160px; }
+        .row-form input, .row-form select, .row-form textarea { padding: 7px; }
+        .row-form textarea { min-height: 55px; }
+        .delete-button { background: #b91c1c; }
     </style>
 </head>
 <body>
@@ -46,6 +51,9 @@
 
     <c:if test="${not empty success}">
         <div class="message success"><c:out value="${success}"/></div>
+    </c:if>
+    <c:if test="${not empty error}">
+        <div class="message error"><c:out value="${error}"/></div>
     </c:if>
 
     <div class="card">
@@ -91,6 +99,7 @@
                         <th>Duration Performed (mins)</th>
                         <th>Distance (km)</th>
                         <th>Notes</th>
+                        <th>Actions</th>
                     </tr>
                     </thead>
                     <tbody>
@@ -105,6 +114,27 @@
                                     <c:when test="${empty performance.distanceKm}">-</c:when>
                                     <c:otherwise><c:out value="${performance.distanceKm}"/></c:otherwise>
                                 </c:choose>
+                            </td>
+                            <td>
+                                <form class="row-form" method="post" action="/history/${performance.id}/edit">
+                                    <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}">
+                                    <label>Program
+                                        <select name="programId" required>
+                                            <c:forEach var="program" items="${programs}">
+                                                <option value="<c:out value='${program.id}'/>" <c:if test="${program.id == performance.program.id}">selected</c:if>><c:out value="${program.name}"/></option>
+                                            </c:forEach>
+                                        </select>
+                                    </label>
+                                    <label>Date <input type="date" name="performanceDate" max="<c:out value='${today}'/>" value="<c:out value='${performance.performanceDate}'/>" required></label>
+                                    <label>Duration (minutes) <input type="number" name="durationPerformed" min="1" max="600" value="<c:out value='${performance.durationPerformed}'/>" required></label>
+                                    <label>Distance (km) <input type="number" name="distanceKm" min="0" step="any" value="<c:out value='${performance.distanceKm}'/>" ></label>
+                                    <label>Notes <textarea name="notes" maxlength="500"><c:out value="${performance.notes}"/></textarea></label>
+                                    <button type="submit">Save changes</button>
+                                </form>
+                                <form class="row-form" method="post" action="/history/${performance.id}/delete" onsubmit="return confirm('Delete this workout?');">
+                                    <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}">
+                                    <button class="delete-button" type="submit">Delete</button>
+                                </form>
                             </td>
                             <td>
                                 <c:choose>
