@@ -11,7 +11,7 @@ import com.fitness.tracker.repositories.UserRepository;
 import com.fitness.tracker.services.UserService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.mock.web.MockHttpSession;
@@ -71,13 +71,13 @@ class WebSecurityTest {
     void successfulLoginCanOpenProtectedPages() throws Exception {
         userService.register("runner", "runner@example.com", "secret123");
 
-        MockHttpSession session = (MockHttpSession) mockMvc.perform(post("/login").with(csrf())
+        jakarta.servlet.http.Cookie session = mockMvc.perform(post("/login").with(csrf())
                         .param("username", "runner").param("password", "secret123"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/dashboard"))
-                .andReturn().getRequest().getSession(false);
+                .andReturn().getResponse().getCookie("SESSION");
 
-        mockMvc.perform(get("/dashboard").session(session))
+        mockMvc.perform(get("/dashboard").cookie(session))
                 .andExpect(status().isOk())
                 .andExpect(view().name("dashboard"));
     }

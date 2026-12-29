@@ -94,7 +94,7 @@ class PerformanceServiceImplTest {
         assertThat(performanceService.getUserPerformancesWithFilters(user, null, null, null))
                 .extracting(Performance::getId).containsExactly(recent.getId(), old.getId());
         assertThat(performanceService.getUserPerformancesWithFilters(user, LocalDate.now(),
-                LocalDate.now().minusDays(20), program.getId())).containsExactly(recent);
+                LocalDate.now().minusDays(5), program.getId())).containsExactly(recent);
         assertThat(performanceService.getUserPerformancesWithFilters(user, null, null, 999L)).isEmpty();
         assertThat(performanceService.getUserPerformancesWithFilters(null, null, null, null)).isEmpty();
         assertThat(performanceService.getAverageDuration(user)).isEqualTo(30.0);
