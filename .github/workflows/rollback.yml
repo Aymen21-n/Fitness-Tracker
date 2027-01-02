@@ -1,0 +1,59 @@
+name: Rollback
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Environnement à restaurer
+        type: choice
+        options:
+          - recette
+          - prod
+        required: true
+      sha:
+        description: SHA complet d'un commit publié sur GHCR
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  rollback:
+    if: github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, fitness-vm]
+    environment: ${{ inputs.environment == 'prod' && 'production' || 'recette' }}
+    concurrency:
+      group: ${{ inputs.environment == 'prod' && 'deploy-production' || 'deploy-recette' }}
+      cancel-in-progress: false
+    env:
+      KUBECONFIG: /home/github-runner/.kube/config
+      TARGET_ENVIRONMENT: ${{ inputs.environment }}
+      IMAGE_SHA: ${{ inputs.sha }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Valider le SHA
+        shell: bash
+        run: |
+          if [[ ! "$IMAGE_SHA" =~ ^[[:xdigit:]]{40}$ ]]; then
+            echo "sha doit contenir exactement 40 caractères hexadécimaux" >&2
+            exit 1
+          fi
+      - name: Déployer le SHA demandé
+        id: deploy
+        shell: bash
+        run: |
+          if [[ "$TARGET_ENVIRONMENT" == "prod" ]]; then
+            overlay="k8s/overlays/prod"
+            namespace="fitness-prod"
+          else
+            overlay="k8s/overlays/recette"
+            namespace="fitness-recette"
+          fi
+
+          kustomize edit set image "ghcr.io/aymen21-n/fitness-tracker=ghcr.io/aymen21-n/fitness-tracker:${IMAGE_SHA}" --working-dir "$overlay"
+          kubectl apply -k "$overlay"
+          if ! kubectl rollout status deployment/fitness-app --timeout=180s -n "$namespace"; then
+            kubectl rollout undo deployment/fitness-app -n "$namespace"
+            exit 1
+          fi
