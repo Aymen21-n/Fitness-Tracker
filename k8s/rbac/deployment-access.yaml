@@ -1,0 +1,109 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: fitness-deployer
+  namespace: fitness-recette
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: fitness-deployer-token
+  namespace: fitness-recette
+  annotations:
+    kubernetes.io/service-account.name: fitness-deployer
+type: kubernetes.io/service-account-token
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: fitness-deployer
+  namespace: fitness-recette
+rules:
+  - apiGroups: [""]
+    resources: ["services", "persistentvolumeclaims", "configmaps"]
+    verbs: ["get", "create", "patch"]
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "list", "watch", "create", "patch"]
+  - apiGroups: ["apps"]
+    resources: ["replicasets"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["autoscaling"]
+    resources: ["horizontalpodautoscalers"]
+    verbs: ["get", "create", "patch"]
+  - apiGroups: ["networking.k8s.io"]
+    resources: ["ingresses"]
+    verbs: ["get", "create", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: fitness-deployer
+  namespace: fitness-recette
+subjects:
+  - kind: ServiceAccount
+    name: fitness-deployer
+    namespace: fitness-recette
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: fitness-deployer
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: fitness-deployer
+  namespace: fitness-prod
+rules:
+  - apiGroups: [""]
+    resources: ["services", "persistentvolumeclaims", "configmaps"]
+    verbs: ["get", "create", "patch"]
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "list", "watch", "create", "patch"]
+  - apiGroups: ["apps"]
+    resources: ["replicasets"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["autoscaling"]
+    resources: ["horizontalpodautoscalers"]
+    verbs: ["get", "create", "patch"]
+  - apiGroups: ["networking.k8s.io"]
+    resources: ["ingresses"]
+    verbs: ["get", "create", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: fitness-deployer
+  namespace: fitness-prod
+subjects:
+  - kind: ServiceAccount
+    name: fitness-deployer
+    namespace: fitness-recette
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: fitness-deployer
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: fitness-deployer-namespaces
+rules:
+  - apiGroups: [""]
+    resources: ["namespaces"]
+    resourceNames: ["fitness-recette", "fitness-prod"]
+    verbs: ["get", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: fitness-deployer-namespaces
+subjects:
+  - kind: ServiceAccount
+    name: fitness-deployer
+    namespace: fitness-recette
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: fitness-deployer-namespaces
