@@ -51,7 +51,7 @@ jobs:
             namespace="fitness-recette"
           fi
 
-          kustomize edit set image "ghcr.io/aymen21-n/fitness-tracker=ghcr.io/aymen21-n/fitness-tracker:${IMAGE_SHA}" --working-dir "$overlay"
+          (cd "$overlay" && kustomize edit set image "ghcr.io/aymen21-n/fitness-tracker=ghcr.io/aymen21-n/fitness-tracker:${IMAGE_SHA}")
           kubectl apply -k "$overlay"
           if ! kubectl rollout status deployment/fitness-app --timeout=180s -n "$namespace"; then
             kubectl rollout undo deployment/fitness-app -n "$namespace"
