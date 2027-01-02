@@ -1,0 +1,43 @@
+﻿---
+- name: Install and configure single-node k3s
+  hosts: all
+  become: true
+  vars:
+    k3s_channel: stable
+  tasks:
+    - name: Install k3s server
+      ansible.builtin.shell: |
+        curl -sfL https://get.k3s.io | INSTALL_K3S_CHANNEL={{ k3s_channel | quote }} sh -s - server --tls-san {{ inventory_hostname | quote }}
+      args:
+        creates: /usr/local/bin/k3s
+
+    - name: Wait for the node to become Ready
+      command: /usr/local/bin/kubectl wait --for=condition=Ready node --all --timeout=60s
+      register: node_ready
+      until: node_ready.rc == 0
+      retries: 10
+      delay: 10
+      changed_when: false
+
+    - name: Ensure kubeconfig directory exists on control machine
+      ansible.builtin.file:
+        path: ~/.kube
+        state: directory
+        mode: '0700'
+      become: false
+      delegate_to: localhost
+
+    - name: Fetch k3s kubeconfig to control machine
+      ansible.builtin.fetch:
+        src: /etc/rancher/k3s/k3s.yaml
+        dest: ~/.kube/fitness-azure.yaml
+        flat: true
+        mode: '0600'
+
+    - name: Set public IP in fetched kubeconfig
+      ansible.builtin.replace:
+        path: ~/.kube/fitness-azure.yaml
+        regexp: '127\.0\.0\.1'
+        replace: '{{ inventory_hostname }}'
+      become: false
+      delegate_to: localhost

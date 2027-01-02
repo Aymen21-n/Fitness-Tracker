@@ -4,3 +4,7 @@ target/
 .idea/
 
 *.log
+.terraform/
+*.tfstate*
+*.tfvars
+tfplan
