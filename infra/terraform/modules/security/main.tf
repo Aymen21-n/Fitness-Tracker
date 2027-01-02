@@ -4,6 +4,8 @@ resource "azurerm_network_security_group" "this" {
   resource_group_name = var.resource_group_name
 }
 
+# Exception volontaire : application web publique, ports 80/443 ouverts a Internet
+#trivy:ignore:AZU-0047
 resource "azurerm_network_security_rule" "http" {
   name                        = "allow-http"
   priority                    = 100
@@ -18,6 +20,8 @@ resource "azurerm_network_security_rule" "http" {
   network_security_group_name = azurerm_network_security_group.this.name
 }
 
+# Exception volontaire : application web publique, ports 80/443 ouverts a Internet
+#trivy:ignore:AZU-0047
 resource "azurerm_network_security_rule" "https" {
   name                        = "allow-https"
   priority                    = 110
