@@ -1,0 +1,187 @@
+---
+- name: Install and configure GitHub Actions self-hosted runner
+  hosts: all
+  become: true
+  vars:
+    runner_repository: Aymen21-n/Fitness-Tracker
+    runner_user: github-runner
+    runner_home: /home/github-runner
+    runner_dir: /home/github-runner/actions-runner
+    runner_service_name: "actions.runner.Aymen21-n-Fitness-Tracker.{{ inventory_hostname }}.service"
+    kustomize_install_path: /usr/local/bin/kustomize
+  tasks:
+    - name: Install GitHub runner runtime dependencies
+      ansible.builtin.apt:
+        name:
+          - ca-certificates
+          - curl
+          - acl
+          - tar
+          - gzip
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Create dedicated runner account
+      ansible.builtin.user:
+        name: "{{ runner_user }}"
+        home: "{{ runner_home }}"
+        create_home: true
+        shell: /bin/bash
+        groups: []
+        append: false
+        state: present
+
+    - name: Create runner installation directory
+      ansible.builtin.file:
+        path: "{{ runner_dir }}"
+        state: directory
+        owner: "{{ runner_user }}"
+        group: "{{ runner_user }}"
+        mode: '0755'
+
+    - name: Read latest GitHub Actions runner release metadata
+      ansible.builtin.uri:
+        url: https://api.github.com/repos/actions/runner/releases/latest
+        method: GET
+        return_content: true
+        headers:
+          Accept: application/vnd.github+json
+          X-GitHub-Api-Version: '2022-11-28'
+        status_code: 200
+      register: runner_release
+
+    - name: Select Linux x64 runner archive
+      ansible.builtin.set_fact:
+        runner_archive_url: >-
+          {{ (runner_release.json.assets
+              | selectattr('name', 'search', '^actions-runner-linux-x64-.*\.tar\.gz$')
+              | map(attribute='browser_download_url') | list | first) }}
+
+    - name: Check for an installed runner binary
+      ansible.builtin.stat:
+        path: "{{ runner_dir }}/config.sh"
+      register: runner_binary
+
+    - name: Download latest Linux x64 runner archive
+      ansible.builtin.get_url:
+        url: "{{ runner_archive_url }}"
+        dest: "{{ runner_dir }}/runner.tar.gz"
+        owner: "{{ runner_user }}"
+        group: "{{ runner_user }}"
+        mode: '0644'
+      when: not runner_binary.stat.exists
+
+    - name: Extract GitHub Actions runner
+      ansible.builtin.unarchive:
+        src: "{{ runner_dir }}/runner.tar.gz"
+        dest: "{{ runner_dir }}"
+        remote_src: true
+        owner: "{{ runner_user }}"
+        group: "{{ runner_user }}"
+      when: not runner_binary.stat.exists
+
+    - name: Remove downloaded runner archive
+      ansible.builtin.file:
+        path: "{{ runner_dir }}/runner.tar.gz"
+        state: absent
+      when: not runner_binary.stat.exists
+
+    - name: Install runner runtime dependencies
+      ansible.builtin.command:
+        argv:
+          - "{{ runner_dir }}/bin/installdependencies.sh"
+      when: not runner_binary.stat.exists
+
+    - name: Check whether runner is already configured
+      ansible.builtin.stat:
+        path: "{{ runner_dir }}/.runner"
+      register: runner_configuration
+
+    - name: Register runner with GitHub
+      ansible.builtin.command:
+        argv:
+          - "{{ runner_dir }}/config.sh"
+          - --unattended
+          - --replace
+          - --url
+          - "https://github.com/{{ runner_repository }}"
+          - --token
+          - "{{ runner_token }}"
+          - --labels
+          - fitness-vm
+          - --name
+          - "{{ inventory_hostname }}"
+          - --work
+          - _work
+        chdir: "{{ runner_dir }}"
+      become_user: "{{ runner_user }}"
+      no_log: true
+      when: not runner_configuration.stat.exists
+
+    - name: Gather installed systemd services
+      ansible.builtin.service_facts:
+
+    - name: Install runner systemd service
+      ansible.builtin.command:
+        argv:
+          - "{{ runner_dir }}/svc.sh"
+          - install
+          - "{{ runner_user }}"
+        chdir: "{{ runner_dir }}"
+      when: runner_service_name not in ansible_facts.services
+
+    - name: Enable and start runner service
+      ansible.builtin.systemd:
+        name: "{{ runner_service_name }}"
+        enabled: true
+        state: started
+        daemon_reload: true
+
+    - name: Read latest kustomize release metadata
+      ansible.builtin.uri:
+        url: https://api.github.com/repos/kubernetes-sigs/kustomize/releases/latest
+        method: GET
+        return_content: true
+        headers:
+          Accept: application/vnd.github+json
+          X-GitHub-Api-Version: '2022-11-28'
+        status_code: 200
+      register: kustomize_release
+
+    - name: Select Linux amd64 kustomize archive
+      ansible.builtin.set_fact:
+        kustomize_archive_url: >-
+          {{ (kustomize_release.json.assets
+              | selectattr('name', 'search', 'linux_amd64\.tar\.gz$')
+              | map(attribute='browser_download_url') | list | first) }}
+
+    - name: Check whether kustomize is already installed
+      ansible.builtin.stat:
+        path: "{{ kustomize_install_path }}"
+      register: kustomize_binary
+
+    - name: Download kustomize archive
+      ansible.builtin.get_url:
+        url: "{{ kustomize_archive_url }}"
+        dest: /tmp/kustomize_linux_amd64.tar.gz
+        mode: '0644'
+      when: not kustomize_binary.stat.exists
+
+    - name: Install kustomize binary
+      ansible.builtin.unarchive:
+        src: /tmp/kustomize_linux_amd64.tar.gz
+        dest: /usr/local/bin
+        remote_src: true
+        include:
+          - kustomize
+        owner: root
+        group: root
+        mode: '0755'
+      when: not kustomize_binary.stat.exists
+
+    - name: Remove downloaded kustomize archive
+      ansible.builtin.file:
+        path: /tmp/kustomize_linux_amd64.tar.gz
+        state: absent
+      when: not kustomize_binary.stat.exists
