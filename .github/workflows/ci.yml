@@ -94,3 +94,58 @@ jobs:
           exit-code: '1'
       - name: Push
         run: docker push --all-tags $IMAGE
+
+  deploy-recette:
+    needs: publish
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, fitness-vm]
+    environment: recette
+    concurrency:
+      group: deploy-recette
+      cancel-in-progress: false
+    env:
+      KUBECONFIG: /home/github-runner/.kube/config
+    steps:
+      - uses: actions/checkout@v7
+      - name: Mettre à jour l’image recette
+        run: kustomize edit set image ghcr.io/aymen21-n/fitness-tracker=ghcr.io/aymen21-n/fitness-tracker:${{ github.sha }}
+        working-directory: k8s/overlays/recette
+      - name: Déployer recette
+        run: kubectl apply -k k8s/overlays/recette
+      - name: Attendre le rollout recette
+        id: rollout
+        continue-on-error: true
+        run: kubectl rollout status deployment/fitness-app --timeout=180s -n fitness-recette
+      - name: Annuler le déploiement recette en cas d’échec
+        if: steps.rollout.outcome == 'failure'
+        run: kubectl rollout undo deployment/fitness-app -n fitness-recette
+      - name: Échouer si le rollout recette a échoué
+        if: steps.rollout.outcome == 'failure'
+        run: exit 1
+
+  deploy-prod:
+    needs: deploy-recette
+    runs-on: [self-hosted, fitness-vm]
+    environment: production
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    env:
+      KUBECONFIG: /home/github-runner/.kube/config
+    steps:
+      - uses: actions/checkout@v7
+      - name: Mettre à jour l’image production
+        run: kustomize edit set image ghcr.io/aymen21-n/fitness-tracker=ghcr.io/aymen21-n/fitness-tracker:${{ github.sha }}
+        working-directory: k8s/overlays/prod
+      - name: Déployer production
+        run: kubectl apply -k k8s/overlays/prod
+      - name: Attendre le rollout production
+        id: rollout
+        continue-on-error: true
+        run: kubectl rollout status deployment/fitness-app --timeout=180s -n fitness-prod
+      - name: Annuler le déploiement production en cas d’échec
+        if: steps.rollout.outcome == 'failure'
+        run: kubectl rollout undo deployment/fitness-app -n fitness-prod
+      - name: Échouer si le rollout production a échoué
+        if: steps.rollout.outcome == 'failure'
+        run: exit 1
